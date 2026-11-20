@@ -25,7 +25,7 @@ from litex.soc.integration.builder import *
 from litex.soc.cores.led import LedChaser
 from litex.soc.cores.bitbang import I2CMaster, SPIMaster
 from litex.soc.cores.pwm import PWM
-from litex.soc.cores.gpio import GPIOOut
+from litex.soc.cores.gpio import GPIOOut, GPIOTristate
 
 from boards.phy.ep4ram import AlteraByteWriteDualPort
 from boards.phy.ep4rgmii import LiteEthPHYRGMII
@@ -59,6 +59,7 @@ class BaseSoC(SoCCore):
         remote_ip        = None,
         eth_dynamic_ip   = False,
         with_spi_flash   = False,
+        gpio_periph      = False,
         **kwargs):
         platform = hermeslite_hl2b5up.Platform()
 
@@ -117,13 +118,19 @@ class BaseSoC(SoCCore):
         self.ptt_exttr = GPIOOut(platform.request("ptt_exttr"))
         self.rfsw_sel = GPIOOut(platform.request("rfsw_sel"))
 
+        # Support mapping i2c/spi as GPIOTristate
+        i2cdev = I2CMaster
+        spidev = SPIMaster
+        if gpio_periph:
+            i2cdev = spidev = GPIOTristate
+
         # I2C devices
-        self.i2c_clock = I2CMaster(platform.request("i2c", 0))
-        self.i2c_adc = I2CMaster(platform.request("i2c", 1))
-        self.i2c_dac = I2CMaster(platform.request("i2c", 2))
+        self.i2c_clock = i2cdev(platform.request("i2c", 0))
+        self.i2c_adc = i2cdev(platform.request("i2c", 1))
+        self.i2c_dac = i2cdev(platform.request("i2c", 2))
 
         # ad9866
-        self.spi_ad9866 = SPIMaster(platform.request("spi", 0))
+        self.spi_ad9866 = spidev(platform.request("spi", 0))
 
 # Build --------------------------------------------------------------------------------------------
 
@@ -140,6 +147,7 @@ def main():
     parser.add_target_argument("--remote-ip",        default="192.168.1.100", help="Remote IP address of TFTP server.")
     parser.add_target_argument("--with-spi-flash",   action="store_true",     help="Add SPI flash support to the SoC")
     parser.add_target_argument("--bios-flash-offset", default="0x80000",      help="BIOS offset in SPI Flash.")
+    parser.add_argument("--gpio-periph", action="store_true", help="Use GPIO for i2c/spi devices")
     args = parser.parse_args()
 
     soc = BaseSoC(
@@ -152,6 +160,7 @@ def main():
         remote_ip        = args.remote_ip,
         eth_dynamic_ip   = args.eth_dynamic_ip,
         with_spi_flash   = args.with_spi_flash,
+        gpio_periph      = args.gpio_periph,
         **parser.soc_argdict
     )
     builder = Builder(soc, **parser.builder_argdict)
