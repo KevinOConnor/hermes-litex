@@ -119,6 +119,23 @@ _connectors = [
     ("tp9", "127"),
 ]
 
+# Ethernet Timing  ---------------------------------------------------------------------------------
+
+ETH_SDC = """
+create_clock -name eth_rx_virt -period 8.0
+create_generated_clock -name eth_tx_pin -source [get_clock_info -targets [get_clocks {eth_tx_delayed_clk}]] [get_ports {eth_clocks0_tx}]
+
+set_input_delay -add_delay -max  0.5 -clock eth_rx_virt [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
+set_input_delay -add_delay -min -0.5 -clock eth_rx_virt [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
+set_input_delay -add_delay -max  0.5 -clock eth_rx_virt -clock_fall [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
+set_input_delay -add_delay -min -0.5 -clock eth_rx_virt -clock_fall [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
+
+set_output_delay -add_delay -max  1.0 -clock eth_tx_pin [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
+set_output_delay -add_delay -min -1.0 -clock eth_tx_pin [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
+set_output_delay -add_delay -max  1.0 -clock eth_tx_pin -clock_fall [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
+set_output_delay -add_delay -min -1.0 -clock eth_tx_pin -clock_fall [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
+"""
+
 # Platform -----------------------------------------------------------------------------------------
 
 # Altera commands to force pins to be available as regular IO pins
@@ -156,4 +173,22 @@ class Platform(AlteraPlatform):
 
     def do_finalize(self, fragment):
         AlteraPlatform.do_finalize(self, fragment)
-        self.add_period_constraint(self.lookup_request("clk125", loose=True), 1e9/125e6)
+
+        # Timing definitions
+        clks = {cd.name: cd.clk for cd in fragment.clock_domains}
+        self.toolchain.additional_sdc_commands.append("derive_clock_uncertainty")
+        clk125 = self.lookup_request("clk125")
+        self.add_period_constraint(clk125, 1e9/125e6)
+        # The sys_clk needs a "keep", but "clk125" input must not have it
+        clks["sys"].attr.add("keep")
+        self.toolchain.add_false_path_constraint(self, clks["sys"],
+                                                 clk125, keep=False)
+        # Ethernet timing
+        eth_clocks = self.lookup_request("eth_clocks", loose=True)
+        if eth_clocks is not None:
+            self.add_period_constraint(eth_clocks.rx, 1e9/125e6)
+            self.add_false_path_constraints(clks["sys"],
+                                            clks["eth_rx"], clks["eth_tx"])
+            # Use "keep" to preserve the clock name used in ETH_SDC
+            clks["eth_tx_delayed"].attr.add("keep")
+            self.toolchain.additional_sdc_commands.append(ETH_SDC)
