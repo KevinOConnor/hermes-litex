@@ -50,7 +50,7 @@ class LiteEthPHYRGMIITX(LiteXModule):
         # Logic.
         # ------
         self.comb += sink.ready.eq(1)
-        self.comb += [
+        self.sync += [
             tx_ctl_h.eq(sink.valid),
             tx_ctl_l.eq(sink.valid),
             tx_data_h.eq(sink.data[:4]),
@@ -63,12 +63,13 @@ class LiteEthPHYRGMIIRX(LiteXModule):
     def __init__(self, pads):
         self.source = source = stream.Endpoint(eth_phy_description(8))
 
+        # Internal eth_rx clock phase set so rising edge captures the
+        # high nibble and falling edge has low nibble.
         rx_ctl         = Signal(2)
         rx_ctl_reg     = Signal(2)
         self.specials += DDRInput(
             clk = ClockSignal("eth_rx"),
             i   = pads.rx_ctl,
-            # XXX - order seems backwards
             o1  = rx_ctl[1],
             o2  = rx_ctl[0],
         )
@@ -79,7 +80,6 @@ class LiteEthPHYRGMIIRX(LiteXModule):
         self.specials += DDRInput(
             clk = ClockSignal("eth_rx"),
             i   = pads.rx_data,
-            # XXX - order seems backwards, but only works this way...
             o1  = rx_data[4:],
             o2  = rx_data[:4],
         )
@@ -99,7 +99,7 @@ class LiteEthPHYRGMIIRX(LiteXModule):
 # LiteEth PHY RGMII CRG ----------------------------------------------------------------------------
 
 class LiteEthPHYRGMIICRG(LiteXModule):
-    def __init__(self, clock_pads, pads, with_hw_init_reset, hw_reset_cycles=256):
+    def __init__(self, clock_pads, pads, with_hw_init_reset, hw_reset_cycles=256, tx_delay=2e-9, rx_delay=2e-9):
         self._reset = CSRStorage(description="PHY reset.")
 
         # # #
@@ -110,13 +110,15 @@ class LiteEthPHYRGMIICRG(LiteXModule):
         self.cd_eth_tx         = ClockDomain(name="eth_tx")
         self.cd_eth_tx_delayed = ClockDomain(name="eth_tx_delayed", reset_less=True)
 
-        # TX PLL.
+        # PLLs
         # -------
+        tx_phase = 360*125e6*tx_delay
+        rx_phase = 180 + 360*125e6*rx_delay
         self.pll = pll = CycloneIVPLL()
         pll.register_clkin(clock_pads.rx,    freq=125e6)
-        pll.create_clkout(self.cd_eth_rx,         freq=125e6, phase=0,  with_reset=False)
+        pll.create_clkout(self.cd_eth_rx,         freq=125e6, phase=rx_phase,  with_reset=False)
         pll.create_clkout(self.cd_eth_tx,         freq=125e6, phase=0,  with_reset=False)
-        pll.create_clkout(self.cd_eth_tx_delayed, freq=125e6, phase=90)
+        pll.create_clkout(self.cd_eth_tx_delayed, freq=125e6, phase=tx_phase)
 
         # TX Clk.
         # -------
@@ -148,8 +150,8 @@ class LiteEthPHYRGMII(LiteXModule):
     dw          = 8
     tx_clk_freq = 125e6
     rx_clk_freq = 125e6
-    def __init__(self, clock_pads, pads, with_hw_init_reset=True, hw_reset_cycles=256):
-        self.crg = LiteEthPHYRGMIICRG(clock_pads, pads, with_hw_init_reset, hw_reset_cycles)
+    def __init__(self, clock_pads, pads, with_hw_init_reset=True, hw_reset_cycles=256, tx_delay=2e-9, rx_delay=2e-9):
+        self.crg = LiteEthPHYRGMIICRG(clock_pads, pads, with_hw_init_reset, hw_reset_cycles, tx_delay, rx_delay)
         self.tx  = ClockDomainsRenamer("eth_tx")(LiteEthPHYRGMIITX(pads))
         self.rx  = ClockDomainsRenamer("eth_rx")(LiteEthPHYRGMIIRX(pads))
         self.sink, self.source = self.tx.sink, self.rx.source
