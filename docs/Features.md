@@ -29,13 +29,6 @@ This implementation is experimental.
   current implementation is experimental and is targeted at
   developers.
 
-* This implementation defines pin `86` and pin `89` as "3.3-V LVTTL"
-  (ie, using 3.3 Volts) whereas the upstream implementation defines
-  them as "2.5-V" (ie, using 2.5 Volts). This was done to allow UART
-  access on these pins. It is not known if this change is valid. Care
-  should be taken before connecting 2.5V equipment to these pins, and
-  care should be taken before connecting 3.3V equipment to these pins.
-
 * The LiteX ethernet receive buffer is using 16 M9Ks where it should
   only need 4 M9Ks. This appears to be a bug in the upstream LiteX
   and/or migen implementation. This wastes ~18% of all available M9Ks.

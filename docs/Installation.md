@@ -102,17 +102,19 @@ to write to flash with this script are:
 
 In the default build the LiteX "bios" software provides console access
 over UART. The build uses pin `86` for "FPGA tx" and pin `89` for
-"FPGA rx". Before hooking any devices to these pins be sure to review
-the warning on pin voltage in [known limitations](Features.md). Pin
-`86` (FPGA tx) is routed to "DB12 header 6" (row closest to the LEDS
-and farthest from the ethernet jack) and Pin `89` (FPGA rx) is routed
-to "DB12 header 5" (row closest to the LEDS and second farthest from
-the ethernet jack). The "DB12 header 4" (row closest to the LEDS and
-third farthest from the ethernet jack) may be used as GND.
+"FPGA rx". These pins use 2.5V signaling; be sure to only attach a
+compatible serial device. Pin `86` (FPGA tx) is routed to "DB12 header
+1" (row closest to the LEDS and closest to the ethernet jack) and Pin
+`89` (FPGA rx) is routed to "DB12 header 5" (row closest to the LEDS
+and farthest from the ethernet jack). The "DB12 header 3" (row closest
+to the LEDS and second farthest from the ethernet jack) may be used as
+GND.
 
-If using a common "CP2102 USB to UART adapter" then one may be able to
-utilize the example `scripts/litex_term.sh` script to communicate with
-the bios:
+It is possible to use a common 3.3V "CP2102 USB to UART adapter" on
+the UART pins. In this case, it is recommended to place a 1K ohm
+resistor between "FPGA rx" and "CP2102 tx". If using this adapter then
+one may be able to utilize the example `scripts/litex_term.sh` script
+to communicate with the bios:
 ```
 ./scripts/litex_term.sh
 ```

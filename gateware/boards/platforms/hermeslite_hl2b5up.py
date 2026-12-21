@@ -42,11 +42,11 @@ _io = [
     ("user_led", 2, Pins("100"), IOStandard("3.3-V LVTTL")),
     ("user_led", 3, Pins("101"), IOStandard("3.3-V LVTTL")),
 
-    # Serial - !!! uses 3.3V instead of upstream 2.5V !!!
+    # Serial
     ("serial", 0,
         Subsignal("tx", Pins("86")),
         Subsignal("rx", Pins("89")),
-        IOStandard("3.3-V LVTTL")
+        IOStandard("2.5-V")
     ),
 
     # 5p49v5923 programmable clock generator
