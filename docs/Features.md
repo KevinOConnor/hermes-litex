@@ -20,7 +20,7 @@ This implementation is experimental.
 
 * A basic implementation with a "vexriscv lite" softcore
   (`--cpu-variant lite`), spi flash, ethernet, and basic i2c support
-  utilizes: ~25% of logic elements, ~59% of M9Ks, 2 of 4 PLLs, and 0
+  utilizes: ~25% of logic elements, ~41% of M9Ks, 2 of 4 PLLs, and 0
   multipliers.
 
 # Known limitations
@@ -29,11 +29,6 @@ This implementation is experimental.
   Hermes-Lite as an actual radio with the current implementation. The
   current implementation is experimental and is targeted at
   developers.
-
-* The LiteX ethernet transmit implementation is using 16 M9Ks where it
-  should only need 4 M9Ks. This appears to be a bug in the upstream
-  LiteX and/or migen implementation. This wastes ~18% of all available
-  M9Ks.
 
 * The software in this implementation can configure the ethernet port
   and utilize IP. Only connect this device to a private network where
@@ -44,3 +39,12 @@ This implementation is experimental.
 * This implementation has been tested on a Hermes-Lite v2.0 device
   (with ksz9021 ethernet chip). It is unknown if this implementation
   will apply to any other hermes-lite hardware.
+
+* Some code in this repository should likely be upstreamed to LiteX:
+
+  * There is a local implementation of an RGMII ethernet PHY for
+    Cyclone IV chips (ep4rgmii.py).
+
+  * The default ethernet transmit buffer allocates 4 times as many
+    M9Ks as it should. A local workaround has been introduced
+    (ep4ram.py).  An upstream fix would be preferable.

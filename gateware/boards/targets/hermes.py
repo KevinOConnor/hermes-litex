@@ -27,6 +27,7 @@ from litex.soc.cores.bitbang import I2CMaster, SPIMaster
 from litex.soc.cores.pwm import PWM
 from litex.soc.cores.gpio import GPIOOut
 
+from boards.phy.ep4ram import AlteraByteWriteDualPort
 from boards.phy.ep4rgmii import LiteEthPHYRGMII
 
 # CRG ----------------------------------------------------------------------------------------------
@@ -80,6 +81,8 @@ class BaseSoC(SoCCore):
                 self.add_etherbone(phy=self.ethphy, ip_address=eth_ip, with_ethmac=with_ethernet, data_width=32, with_timing_constraints=False)
             if with_ethernet:
                 self.add_ethernet(phy=self.ethphy, dynamic_ip=eth_dynamic_ip, local_ip=eth_ip, remote_ip=remote_ip, with_timing_constraints=False)
+                # Reduce the M9Ks used by the transmit buffers
+                AlteraByteWriteDualPort()(self.ethmac.interface)
 
         if with_spi_flash:
             # Use SPI-Flash as ROM.
