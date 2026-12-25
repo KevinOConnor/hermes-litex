@@ -40,11 +40,20 @@ This implementation is experimental.
   (with ksz9021 ethernet chip). It is unknown if this implementation
   will apply to any other hermes-lite hardware.
 
-* Some code in this repository should likely be upstreamed to LiteX:
+* Features that should likely be upstreamed to LiteX:
 
   * There is a local implementation of an RGMII ethernet PHY for
     Cyclone IV chips (ep4rgmii.py).
 
   * The default ethernet transmit buffer allocates 4 times as many
     M9Ks as it should. A local workaround has been introduced
-    (ep4ram.py).  An upstream fix would be preferable.
+    (ep4ram.py). An upstream fix would be preferable.
+
+  * The standard upstream SDROutput() and SDRInput() implementation
+    does not utilize the FPGA's IO registers. Improving upstream would
+    be useful.
+
+* The SPI flash currently runs at 25Mhz (half the system clock). In
+  theory the flash chip could run at up to 133Mhz. Increasing the
+  flash speed is likely to increase the softcore CPU performance
+  because the software runs "execute in place" from flash.
