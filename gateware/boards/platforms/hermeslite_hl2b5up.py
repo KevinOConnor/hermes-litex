@@ -139,6 +139,24 @@ set_max_delay -from [get_ports {eth0_rx_data[*] eth0_rx_ctl}] -to [get_clocks {e
 set_min_delay -from [get_ports {eth0_rx_data[*] eth0_rx_ctl}] -to [get_clocks {eth_rx_clk}] 0.2
 """
 
+# Flash Timing -------------------------------------------------------------------------------------
+
+# Constrain the synthesis to use a repeatable layout (timing limits
+# here are based on FPGA layout and not flash chip requirements).
+FLASH_SDC = """
+create_generated_clock -name spiflash_sck -divide_by 2 -source [get_clock_info -targets [get_clocks {sys_clk}]] [get_ports {spiflash_clk}]
+set_output_delay 0 -clock spiflash_sck [get_ports {spiflash_cs_n spiflash_dq[*]}]
+set_input_delay 0 -clock spiflash_sck -clock_fall [get_ports {spiflash_dq[*]}]
+
+set_max_delay -from [get_clocks {sys_clk}] -to [get_ports {spiflash_cs_n}] 1.2
+set_min_delay -from [get_clocks {sys_clk}] -to [get_ports {spiflash_cs_n}] 0.0
+set_max_delay -from [get_clocks {sys_clk}] -to [get_ports {spiflash_dq[*]}] 1.2
+set_min_delay -from [get_clocks {sys_clk}] -to [get_ports {spiflash_dq[*]}] -0.5
+
+set_max_delay -from [get_ports {spiflash_dq[*]}] -to [get_clocks {sys_clk}] 5.1
+set_min_delay -from [get_ports {spiflash_dq[*]}] -to [get_clocks {sys_clk}] 1.8
+"""
+
 # Slow IO Timing -----------------------------------------------------------------------------------
 
 # Pins that do not need timing checks
@@ -147,7 +165,6 @@ SLOW_IO = [
     ("serial",         "serial_tx serial_rx"),
     ("i2c",            "i2c*"),
     ("spi",            "spi0_*"),
-    ("spiflash",       "spiflash_*"),
     ("eth",            "eth0_mdio eth0_mdc"),
     ("user_led",       "user_led*"),
     ("power_clk_v1_2", "power_clk_v1_2"),
@@ -214,6 +231,11 @@ class Platform(AlteraPlatform):
             self.toolchain.additional_sdc_commands.append(
                 f"set_false_path -from [get_ports {{{ports}}}]\n"
                 f"set_false_path -to [get_ports {{{ports}}}]")
+        # Flash timing
+        if self.lookup_request("spiflash", loose=True) is not None:
+            self.add_platform_command(
+                'set_instance_assignment -name FAST_OUTPUT_ENABLE_REGISTER ON -to spiflash_dq*')
+            self.toolchain.additional_sdc_commands.append(FLASH_SDC)
         # Ethernet timing
         eth_clocks = self.lookup_request("eth_clocks", loose=True)
         if eth_clocks is not None:
