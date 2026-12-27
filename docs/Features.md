@@ -49,9 +49,9 @@ This implementation is experimental.
     M9Ks as it should. A local workaround has been introduced
     (ep4ram.py). An upstream fix would be preferable.
 
-  * The standard upstream SDROutput() and SDRInput() implementation
-    does not utilize the FPGA's IO registers. Improving upstream would
-    be useful.
+  * The upstream SDRInput() implementation does not utilize the FPGA's
+    IO registers. A local workaround has been introduced, but an
+    upstream fix would be preferable.
 
 * The SPI flash currently runs at 25Mhz (half the system clock). In
   theory the flash chip could run at up to 133Mhz. Increasing the

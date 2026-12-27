@@ -6,6 +6,7 @@
 from litex.build.generic_platform import *
 from litex.build.altera import AlteraPlatform
 from litex.build.altera.programmer import USBBlaster
+from litex.build.io import SDRInput, InferredSDRIO
 
 # IOs ----------------------------------------------------------------------------------------------
 
@@ -194,6 +195,14 @@ NO_TOGGLE = [
     "spiflash_dq[1]",
 ]
 
+# The Altera platform maps SDRInput() to DDRInput(), but the Cyclone
+# IV implements DDR input with logic which prevents input "IO
+# register" for the SDR case.  Override the SDRInput() to avoid that.
+class RegisterSDRInput:
+    @staticmethod
+    def lower(dr):
+        return InferredSDRIO(dr.i, dr.o, dr.clk)
+
 class Platform(AlteraPlatform):
     default_clk_name   = "clk125"
     default_clk_period = 1e9/125e6
@@ -211,6 +220,13 @@ class Platform(AlteraPlatform):
 
     def create_programmer(self):
         return USBBlaster()
+
+    def get_verilog(self, *args, special_overrides=dict(), **kwargs):
+        # Override SDRInput() definition
+        overrides = {SDRInput: RegisterSDRInput}
+        overrides.update(special_overrides)
+        return AlteraPlatform.get_verilog(self, *args,
+                                          special_overrides=overrides, **kwargs)
 
     def do_finalize(self, fragment):
         AlteraPlatform.do_finalize(self, fragment)
