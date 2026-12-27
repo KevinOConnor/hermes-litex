@@ -154,7 +154,7 @@ set_min_delay -from [get_clocks {sys_clk}] -to [get_ports {spiflash_cs_n}] 0.0
 set_max_delay -from [get_clocks {sys_clk}] -to [get_ports {spiflash_dq[*]}] 1.2
 set_min_delay -from [get_clocks {sys_clk}] -to [get_ports {spiflash_dq[*]}] -0.5
 
-set_max_delay -from [get_ports {spiflash_dq[*]}] -to [get_clocks {sys_clk}] 5.1
+set_max_delay -from [get_ports {spiflash_dq[*]}] -to [get_clocks {sys_clk}] 4.5
 set_min_delay -from [get_ports {spiflash_dq[*]}] -to [get_clocks {sys_clk}] 1.8
 """
 
