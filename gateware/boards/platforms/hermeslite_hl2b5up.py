@@ -121,19 +121,22 @@ _connectors = [
 
 # Ethernet Timing  ---------------------------------------------------------------------------------
 
+# Constrain the synthesis to use a repeatable layout (timing limits
+# here represent the best values the FPGA can achieve, not ethernet
+# chip requirements).  The ksz9021 is expected to need
+# rx_delay=tx_delay=3ns, while ksz9031 is expected to need
+# rx_delay=1ns and tx_delay=3ns.
 ETH_SDC = """
-create_clock -name eth_rx_virt -period 8.0
 create_generated_clock -name eth_tx_pin -source [get_clock_info -targets [get_clocks {eth_tx_delayed_clk}]] [get_ports {eth_clocks0_tx}]
+set_output_delay 0 -clock eth_tx_pin [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
 
-set_input_delay -add_delay -max  0.5 -clock eth_rx_virt [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
-set_input_delay -add_delay -min -0.5 -clock eth_rx_virt [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
-set_input_delay -add_delay -max  0.5 -clock eth_rx_virt -clock_fall [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
-set_input_delay -add_delay -min -0.5 -clock eth_rx_virt -clock_fall [get_ports {eth0_rx_data[*] eth0_rx_ctl}]
+set_max_delay -from [get_clocks {eth_tx_clk}] -to [get_ports {eth0_tx_data[*]}] 1.3
+set_min_delay -from [get_clocks {eth_tx_clk}] -to [get_ports {eth0_tx_data[*]}] 0.1
+set_max_delay -from [get_clocks {eth_tx_clk}] -to [get_ports {eth0_tx_ctl}] 1.9
+set_min_delay -from [get_clocks {eth_tx_clk}] -to [get_ports {eth0_tx_ctl}] 0.6
 
-set_output_delay -add_delay -max  1.0 -clock eth_tx_pin [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
-set_output_delay -add_delay -min -1.0 -clock eth_tx_pin [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
-set_output_delay -add_delay -max  1.0 -clock eth_tx_pin -clock_fall [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
-set_output_delay -add_delay -min -1.0 -clock eth_tx_pin -clock_fall [get_ports {eth0_tx_data[*] eth0_tx_ctl}]
+set_max_delay -from [get_ports {eth0_rx_data[*] eth0_rx_ctl}] -to [get_clocks {eth_rx_clk}] 1.9
+set_min_delay -from [get_ports {eth0_rx_data[*] eth0_rx_ctl}] -to [get_clocks {eth_rx_clk}] 0.2
 """
 
 # Slow IO Timing -----------------------------------------------------------------------------------
